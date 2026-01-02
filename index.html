@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gelato Dreams</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+            background-color: #ffffff;
+            color: #000;
+        }
+
+        #scroll-container {
+            height: 1400vh;
+            position: relative;
+        }
+
+        .sticky-wrapper {
+            position: sticky;
+            top: 0;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        /* Video container - posición controlada por JS */
+        .video-container {
+            position: absolute;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+            will-change: transform, width;
+        }
+
+        #scrolly-video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Text container - posición controlada por JS */
+        .text-container {
+            position: absolute;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            z-index: 10;
+            will-change: transform, width;
+        }
+
+        /* Secciones de contenido */
+        .content-section {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            opacity: 0;
+            transition: opacity 0.5s ease-out;
+            pointer-events: none;
+        }
+
+        .content-section.active {
+            opacity: 1;
+        }
+
+        /* Tipografía */
+        .hero-title {
+            font-size: clamp(3.5rem, 12vw, 9rem);
+            font-weight: 900;
+            line-height: 0.85;
+            letter-spacing: -0.04em;
+            text-align: center;
+            color: #000;
+        }
+
+        .hero-subtitle {
+            font-size: clamp(1.5rem, 5vw, 4rem);
+            font-weight: 200;
+            line-height: 1;
+            letter-spacing: -0.02em;
+            text-align: center;
+            color: #000;
+            margin-top: 0.25em;
+        }
+
+        .section-title {
+            font-size: clamp(2.5rem, 8vw, 6rem);
+            font-weight: 900;
+            line-height: 0.9;
+            letter-spacing: -0.03em;
+            text-align: center;
+            color: #000;
+        }
+
+        .section-subtitle {
+            font-size: clamp(1.25rem, 4vw, 2.5rem);
+            font-weight: 200;
+            line-height: 1.15;
+            letter-spacing: -0.01em;
+            text-align: center;
+            color: #000;
+            margin-top: 0.3em;
+        }
+
+        .body-text {
+            font-size: clamp(0.95rem, 1.8vw, 1.15rem);
+            font-weight: 300;
+            line-height: 1.7;
+            text-align: center;
+            color: #444;
+            max-width: 400px;
+            margin: 1.25rem auto 0;
+        }
+
+        .stat-number {
+            font-size: clamp(4rem, 12vw, 10rem);
+            font-weight: 900;
+            line-height: 0.85;
+            letter-spacing: -0.04em;
+            color: #000;
+        }
+
+        .stat-label {
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            font-weight: 200;
+            line-height: 1.2;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #000;
+            margin-top: 0.5rem;
+        }
+
+        .cta-button {
+            background: #000;
+            color: #fff;
+            font-weight: 600;
+            padding: 1.25rem 3rem;
+            border-radius: 100px;
+            border: none;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            pointer-events: all;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            margin-top: 2rem;
+        }
+
+        .cta-button:hover {
+            background: #222;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Barra de progreso */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: #000;
+            z-index: 100;
+            width: 0%;
+        }
+
+        /* Scroll indicator */
+        .scroll-indicator {
+            position: absolute;
+            bottom: 2.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.6rem;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .scroll-indicator.visible {
+            opacity: 1;
+        }
+
+        .scroll-text {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            color: #999;
+        }
+
+        .scroll-line {
+            width: 1px;
+            height: 40px;
+            background: linear-gradient(to bottom, #999, transparent);
+            animation: scrollPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes scrollPulse {
+
+            0%,
+            100% {
+                transform: scaleY(1);
+                opacity: 0.5;
+            }
+
+            50% {
+                transform: scaleY(1.15);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+
+            .video-container,
+            .text-container {
+                width: 100% !important;
+                left: 0 !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="progress-bar" id="progress-bar"></div>
+
+    <div id="scroll-container">
+        <div class="sticky-wrapper">
+
+            <!-- Video container -->
+            <div class="video-container" id="video-container">
+                <video id="scrolly-video" playsinline muted preload="auto">
+                    <source src="Ice_Cream_Video_Final.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <!-- Text container -->
+            <div class="text-container" id="text-container">
+
+                <!-- Hero -->
+                <section class="content-section active" data-start="0" data-end="0.12">
+                    <h1 class="hero-title">GELATO</h1>
+                    <h2 class="hero-subtitle">Dreams</h2>
+                </section>
+
+                <!-- Artesanía -->
+                <section class="content-section" data-start="0.14" data-end="0.25">
+                    <h2 class="section-title">Artesanía</h2>
+                    <h3 class="section-subtitle">Italiana</h3>
+                    <p class="body-text">
+                        Cada bola es una obra maestra creada con ingredientes naturales premium.
+                    </p>
+                </section>
+
+                <!-- Natural -->
+                <section class="content-section" data-start="0.27" data-end="0.38">
+                    <div class="stat-number">100%</div>
+                    <div class="stat-label">Natural</div>
+                </section>
+
+                <!-- Sabores -->
+                <section class="content-section" data-start="0.40" data-end="0.51">
+                    <div class="stat-number">24</div>
+                    <div class="stat-label">Sabores Únicos</div>
+                </section>
+
+                <!-- Cremoso -->
+                <section class="content-section" data-start="0.53" data-end="0.64">
+                    <h2 class="section-title">Cremoso</h2>
+                    <h3 class="section-subtitle">Irresistible</h3>
+                    <p class="body-text">
+                        Textura sedosa que conquista desde la primera cucharada.
+                    </p>
+                </section>
+
+                <!-- Felicidad -->
+                <section class="content-section" data-start="0.66" data-end="0.77">
+                    <div class="stat-number">∞</div>
+                    <div class="stat-label">Felicidad</div>
+                </section>
+
+                <!-- Premium -->
+                <section class="content-section" data-start="0.79" data-end="0.90">
+                    <h2 class="section-title">Premium</h2>
+                    <h3 class="section-subtitle">Quality</h3>
+                    <p class="body-text">
+                        Solo los mejores ingredientes de Italia.
+                    </p>
+                </section>
+
+                <!-- CTA -->
+                <section class="content-section" data-start="0.92" data-end="1.0" style="color: white;">
+                    <h2 class="section-title" style="color: white;">¿Listo?</h2>
+                    <h3 class="section-subtitle" style="color: white;">Descubre el sabor</h3>
+                    <button class="cta-button" style="background: white; color: black;" onclick="alert('¡Gracias! 🍦')">
+                        Probar Ahora
+                    </button>
+                </section>
+
+            </div>
+
+            <!-- Scroll indicator -->
+            <div class="scroll-indicator visible" id="scroll-indicator">
+                <span class="scroll-text">Scroll</span>
+                <div class="scroll-line"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('scrolly-video');
+        const container = document.getElementById('scroll-container');
+        const sections = document.querySelectorAll('.content-section');
+        const progressBar = document.getElementById('progress-bar');
+        const scrollIndicator = document.getElementById('scroll-indicator');
+        const videoContainer = document.getElementById('video-container');
+        const textContainer = document.getElementById('text-container');
+
+        // Posiciones target para cada sección (0 = centro, -1 = izquierda, 1 = derecha)
+        // El texto va a esta posición, el video va al lado opuesto
+        const sectionPositions = [
+            0,   // Hero - centro
+            1,   // Artesanía - texto derecha
+            -1,  // Natural - texto izquierda
+            1,   // Sabores - texto derecha
+            -1,  // Cremoso - texto izquierda
+            1,   // Felicidad - texto derecha
+            -1,  // Premium - texto izquierda
+            0    // CTA - centro
+        ];
+
+        function lerp(start, end, factor) {
+            return start + (end - start) * factor;
+        }
+
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        let currentPosition = 0;
+        let targetPosition = 0;
+
+        function updateExperience() {
+            const scrollTop = window.scrollY;
+            const maxScroll = container.clientHeight - window.innerHeight;
+            const scrollFraction = Math.max(0, Math.min(scrollTop / maxScroll, 1));
+
+            // Barra de progreso
+            progressBar.style.width = `${scrollFraction * 100}%`;
+
+            // Sincronizar video
+            if (video.duration) {
+                video.currentTime = video.duration * scrollFraction;
+            }
+
+            // Scroll indicator
+            if (scrollFraction > 0.02) {
+                scrollIndicator.classList.remove('visible');
+            } else {
+                scrollIndicator.classList.add('visible');
+            }
+
+            // Calcular la posición target basada en el scroll
+            // Mapear scrollFraction a índice de sección (con interpolación)
+            const totalSections = sectionPositions.length;
+            const sectionProgress = scrollFraction * (totalSections - 1);
+            const currentIndex = Math.floor(sectionProgress);
+            const nextIndex = Math.min(currentIndex + 1, totalSections - 1);
+            const localProgress = sectionProgress - currentIndex;
+
+            // Interpolar entre posiciones con easing
+            const easedProgress = easeInOutCubic(localProgress);
+            targetPosition = lerp(sectionPositions[currentIndex], sectionPositions[nextIndex], easedProgress);
+
+            // Suavizar el movimiento
+            currentPosition = lerp(currentPosition, targetPosition, 0.15);
+
+            // Aplicar la posición
+            // position: -1 (texto izq, video der), 0 (centro), 1 (texto der, video izq)
+            const textOffset = currentPosition * 27.5; // % desde el centro
+            const videoOffset = -currentPosition * 27.5;
+
+            const textWidth = currentPosition === 0 ? 100 : lerp(100, 45, Math.abs(currentPosition));
+            const videoWidth = currentPosition === 0 ? 100 : lerp(100, 55, Math.abs(currentPosition));
+
+            textContainer.style.width = `${textWidth}%`;
+            textContainer.style.left = `${50 + textOffset - textWidth / 2}%`;
+
+            videoContainer.style.width = `${videoWidth}%`;
+            videoContainer.style.left = `${50 + videoOffset - videoWidth / 2}%`;
+
+            // Activar/desactivar secciones
+            sections.forEach(section => {
+                const start = parseFloat(section.dataset.start);
+                const end = parseFloat(section.dataset.end);
+
+                if (scrollFraction >= start && scrollFraction <= end) {
+                    section.classList.add('active');
+                } else {
+                    section.classList.remove('active');
+                }
+            });
+
+            requestAnimationFrame(updateExperience);
+        }
+
+        // Inicializar posiciones
+        videoContainer.style.width = '100%';
+        videoContainer.style.left = '0%';
+        textContainer.style.width = '100%';
+        textContainer.style.left = '0%';
+
+        video.addEventListener('loadedmetadata', () => {
+            requestAnimationFrame(updateExperience);
+        });
+
+        if (video.readyState >= 2) {
+            requestAnimationFrame(updateExperience);
+        }
+    </script>
+</body>
+
+</html>
